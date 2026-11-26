@@ -24,7 +24,15 @@ function trimLog() {
   fs.writeFileSync(LOG_FILE, at === -1 ? '' : buf.subarray(at + cut.length));
 }
 
+// Number of proxies in front of the app (e.g. Cloudflare + local reverse proxy = 2).
+// Express then reads the real client IP from X-Forwarded-For. 0 = no proxy, use the socket address.
+const TRUST_PROXY_HOPS = Number(process.env.TRUST_PROXY_HOPS ?? 0);
+if (!Number.isInteger(TRUST_PROXY_HOPS) || TRUST_PROXY_HOPS < 0) {
+  throw new Error(`TRUST_PROXY_HOPS must be a non-negative integer, got "${process.env.TRUST_PROXY_HOPS}"`);
+}
+
 app.disable('x-powered-by');
+app.set('trust proxy', TRUST_PROXY_HOPS);
 
 // Read every body as plain text, even with no/invalid Content-Type, so bad JSON never fails the request.
 // inflate: false → compressed bodies are rejected (and logged) instead of unpacked into huge log lines.

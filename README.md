@@ -49,6 +49,7 @@ Settings live at the top of `ecosystem.config.js`:
 | `PORT` | `3999` | Port the server listens on |
 | `LOG_MAX_BYTES` | `1048576` (1 MB) | Max size of the output log; the oldest requests are removed first |
 | `LOG_FILE` | `logs/nodejs-mock-api-out.log` | File the app trims; must match pm2's `out_file` |
+| `TRUST_PROXY_HOPS` | `2` | Proxies in front of the app (Cloudflare + local reverse proxy). Used to read the real client IP from `X-Forwarded-For`. Set `0` when nothing sits in front |
 
 Log files:
 
@@ -95,4 +96,5 @@ Each request is one indented JSON block, followed by a line of dashes:
 - Restrict the port in your firewall to the callers you expect — there's no authentication.
 - Logs contain every header, including `Authorization` and cookies. Keep the `logs/` folder private.
 - Use HTTPS (e.g. nginx or Caddy in front) if real secrets pass through it.
-- Keep `instances: 1` in the pm2 config, because the app trims the log file itself.
+- Keep `instances: 1` and `exec_mode: 'fork'` in the pm2 config, because the app trims the log file itself.
+- The logged `ip` is only trustworthy if the origin accepts traffic from Cloudflare alone; a caller who reaches the origin directly can fake `X-Forwarded-For`.
